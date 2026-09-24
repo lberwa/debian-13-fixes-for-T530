@@ -23,10 +23,10 @@ KVER=""
 # args
 for arg in "$@"; do
     case "$arg" in
-        --with-displaylink)      WITH_DL=1 ;;
-        --with-cairo)            WITH_CAIRO=1 ;;
-        --with-suspend-fix)      WITH_SUSPEND_FIX=1 ;;
-        --with-nvidia-fix)       WITH_NVIDIA_FIX=1 ;;
+        --displaylink)      WITH_DL=1 ;;
+        --cairo)            WITH_CAIRO=1 ;;
+        --suspend-fix)      WITH_SUSPEND_FIX=1 ;;
+        --nvidia-fix)       WITH_NVIDIA_FIX=1 ;;
         --uninstall-suspend-fix) UNINSTALL_SUSPEND_FIX=1 ;;
         --uninstall-cairo)       UNINSTALL_CAIRO=1 ;;
         -*) echo "Unknown option: $arg"; exit 1 ;;
@@ -83,12 +83,28 @@ remove_cairo() {
     fi
 }
 
+# --- Run the suspend-fix installer as the invoking user ------------------------
+# It must NOT run as root: it writes into the user's $HOME (~/.local/share/
+# gnome-shell) and calls gnome-extensions. It escalates the system parts itself
+# via its own internal sudo (the user's sudo timestamp from the outer sudo is
+# still valid, so this normally does not prompt again).
+run_as_invoking_user() {
+    local u="${SUDO_USER:-}"
+    if [ -z "$u" ] || [ "$u" = "root" ]; then
+        echo "  ERROR: cannot determine a non-root invoking user (SUDO_USER unset)."
+        echo "         Start this with 'sudo bash ./install.sh', not from a root"
+        echo "         login shell - the suspend fix must run as your user."
+        return 1
+    fi
+    sudo -u "$u" -H bash "$@"
+}
+
 #########################################################################################
 # Default (no arguments): full install = NVIDIA + DisplayLink + Cairo + suspend fix.
 if [ "$#" -eq 0 ]; then
     echo "=== Full install: NVIDIA + DisplayLink + Cairo + suspend fix ==="
     bash "$NVIDIA" --with-displaylink --with-cairo
-    bash "$SUSPEND_DIR/install.sh"
+    run_as_invoking_user "$SUSPEND_DIR/install.sh"
     echo ""
     echo "=== Full install done ==="
     exit 0
@@ -120,11 +136,11 @@ fi
 # Suspend fix (lives in gnome-shell-patcher/).
 if [ "$WITH_SUSPEND_FIX" -eq 1 ]; then
     echo "=== Install suspend fix (gnome-shell-patcher) ==="
-    bash "$SUSPEND_DIR/install.sh"
+    run_as_invoking_user "$SUSPEND_DIR/install.sh"
 fi
 if [ "$UNINSTALL_SUSPEND_FIX" -eq 1 ]; then
     echo "=== Uninstall suspend fix (gnome-shell-patcher) ==="
-    bash "$SUSPEND_DIR/uninstall.sh"
+    run_as_invoking_user "$SUSPEND_DIR/uninstall.sh"
 fi
 
 echo ""
