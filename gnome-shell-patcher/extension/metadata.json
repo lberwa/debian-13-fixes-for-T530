@@ -1,0 +1,8 @@
+{
+    "name": "Custom Suspend",
+    "description": "Ersetzt den Bereitschaft-Knopf durch den eigenen pause-Befehl aus .bashrc",
+    "uuid": "custom-suspend@local",
+    "shell-version": ["48"],
+    "version": 1,
+    "session-modes": ["user", "unlock-dialog"]
+}
