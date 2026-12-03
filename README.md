@@ -86,12 +86,13 @@ sudo bash ./install.sh --cairo
 _____________
 
 If you have a problem with `systemctl suspend`, You can run:
+~~sudo bash ./install.sh --suspend-fix~~
 
-```bash 
-sudo bash ./install.sh --suspend-fix
+```bash
+sudo apt install nvidia-suspend-common
+
+sudo systemctl daemon-reload
 ```
-
-
 
 ## Uninstall
 
